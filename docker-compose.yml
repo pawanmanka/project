@@ -1,0 +1,54 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: auth_service
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build: ./auth-service
+
+    ports:
+      - "5000:5000"
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: 123456
+      DB_NAME: auth_service
+      DB_PORT: 3306
+
+    volumes:
+      - ./auth-service:/app
+      - /app/node_modules
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+
+    ports:
+      - "5001:5001"
+
+    environment:
+      PORT: 5001
+      AUTH_SERVICE_URL: http://auth-service:5000
+
+    depends_on:
+      - auth-service
+volumes:
+  mysql_data:
+
