@@ -35,6 +35,7 @@ services:
     volumes:
       - ./auth-service:/app
       - /app/node_modules
+      
 
   user-service:
     build: ./user-service
@@ -49,6 +50,9 @@ services:
 
     depends_on:
       - auth-service
+    volumes:
+      - ./user-service:/app
+      - /app/node_modules  
 volumes:
   mysql_data:
 

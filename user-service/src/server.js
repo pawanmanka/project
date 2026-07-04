@@ -13,6 +13,6 @@ const PORT =
 
 app.listen(PORT, () => {
   console.log(
-    `Auth Service Running On ${PORT}`
+    `User Service Running On ${PORT}`
   );
 });

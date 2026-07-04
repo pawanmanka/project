@@ -8,6 +8,12 @@ import {
 
 const router = express.Router();
 
+router.get("/", (req, res) => {
+  res.json({
+    service: "Auth Service",
+    status: "Running"
+  });
+});
 router.post("/register", register);
 
 router.post("/login", login);

@@ -9,12 +9,6 @@ app.use(express.json());
 
 app.use(cors());
 
-app.get("/", (req, res) => {
-  res.json({
-    service: "Auth Service",
-    status: "Running"
-  });
-});
 app.use("/api/auth", authRoutes);
 
 export default app;

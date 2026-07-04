@@ -1,10 +1,11 @@
-// import User from "../models/User.js";
+import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 
 export const register = async (req, res) => {
   try {
+    console.log("Register function call");
     const { name, email, password } = req.body;
 
     const userExists = await User.findOne({ email });
@@ -27,6 +28,7 @@ export const register = async (req, res) => {
     res.status(201).json(user);
 
   } catch (error) {
+    console.log(error);
     res.status(500).json({
       message: error.message
     });
