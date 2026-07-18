@@ -16,18 +16,18 @@ export async function connectDB() {
   let retries = 10;
 
   while (retries) {
-    try {
+    // try {
       await sequelize.authenticate();
-      console.log("MySQL Connected");
+      console.log("Auth Service MySQL Connected");
       return;
-    } catch (err) {
-      console.log(`DB not ready, retrying... (${retries})`);
-      retries--;
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-    }
+    // } catch (err) {
+    //   console.log(`DB not ready, retrying... (${retries})`);
+    //   retries--;
+    //   await new Promise((resolve) => setTimeout(resolve, 3000));
+    // }
   }
 
-  console.error("MySQL connection failed permanently");
+  console.error("Auth Service MySQL connection failed permanently");
   process.exit(1);
 }
 

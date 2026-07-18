@@ -1,58 +1,152 @@
 services:
+
+  #################################################
+  # MYSQL
+  #################################################
+
   mysql:
-    image: mysql:8
-    container_name: mysql_db
-    restart: always
+    image: mysql:8.4
+    container_name: mysql-db
+
+    restart: unless-stopped
+
     environment:
       MYSQL_ROOT_PASSWORD: 123456
-      MYSQL_DATABASE: auth_service
+
     ports:
       - "3307:3306"
+
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p123456"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
-  auth-service:
-    build: ./auth-service
+    networks:
+      - backend
 
-    ports:
-      - "5000:5000"
+
+  #################################################
+  # AUTH MIGRATION
+  #################################################
+
+  auth-migrate:
+    build:
+      context: ./auth-service
+
+    container_name: auth-migrate
+
+    command: sh -c "sleep 5 && npm run migrate"
+
+    restart: "no"
+
+    env_file:
+      - ./auth-service/.env
 
     depends_on:
       mysql:
         condition: service_healthy
-    environment:
-      DB_HOST: mysql
-      DB_USER: root
-      DB_PASSWORD: 123456
-      DB_NAME: auth_service
-      DB_PORT: 3306
+
+    networks:
+      - backend
+
+
+  #################################################
+  # AUTH SERVICE
+  #################################################
+
+  auth-service:
+    build:
+      context: ./auth-service
+
+    container_name: auth-service
+
+    restart: unless-stopped
+
+    command: npm run dev
+
+    ports:
+      - "5000:5000"
+
+    env_file:
+      - ./auth-service/.env
 
     volumes:
       - ./auth-service:/app
       - /app/node_modules
-      
+
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+
+    networks:
+      - backend
+
+
+  #################################################
+  # USER MIGRATION
+  #################################################
+
+  user-migrate:
+    build:
+      context: ./user-service
+
+    container_name: user-migrate
+
+    command: sh -c "sleep 5 && npm run migrate"
+
+    restart: "no"
+
+    env_file:
+      - ./user-service/.env
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - backend
+
+
+  #################################################
+  # USER SERVICE
+  #################################################
 
   user-service:
-    build: ./user-service
+    build:
+      context: ./user-service
+
     container_name: user-service
+
+    restart: unless-stopped
+
+    command: npm run dev
 
     ports:
       - "5001:5001"
 
-    environment:
-      PORT: 5001
-      AUTH_SERVICE_URL: http://auth-service:5000
+    env_file:
+      - ./user-service/.env
 
-    depends_on:
-      - auth-service
     volumes:
       - ./user-service:/app
-      - /app/node_modules  
-volumes:
-  mysql_data:
+      - /app/node_modules
 
+    depends_on:
+      user-migrate:
+        condition: service_completed_successfully
+
+    networks:
+      - backend
+
+
+volumes:
+  mysql-data:
+
+
+networks:
+  backend:

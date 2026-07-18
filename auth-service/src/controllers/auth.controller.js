@@ -1,6 +1,15 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { Kafka } from "kafkajs";
+
+const kafka = new Kafka({
+  clientId: "auth-service",
+  brokers: ["localhost:9092"],
+});
+
+const producer = kafka.producer();
+
 
 
 export const register = async (req, res) => {
