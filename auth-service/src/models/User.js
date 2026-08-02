@@ -10,14 +10,6 @@ const User = sequelize.define(
       primaryKey: true,
     },
 
-    name: {
-      type: DataTypes.STRING(100),
-      allowNull: false,
-      validate: {
-        notEmpty: true,
-      },
-    },
-
     email: {
       type: DataTypes.STRING(255),
       allowNull: false,
@@ -39,13 +31,13 @@ const User = sequelize.define(
       allowNull: true,
     },
 
-    role: {
-      type: DataTypes.ENUM("USER", "ADMIN"),
+    role_id: {
+      type:  DataTypes.TINYINT.UNSIGNED,
       allowNull: false,
-      defaultValue: "USER",
+      defaultValue: 3,
     },
 
-    is_verified: {
+    email_is_verified: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,

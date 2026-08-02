@@ -1,23 +1,23 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { Kafka } from "kafkajs";
-
-const kafka = new Kafka({
-  clientId: "auth-service",
-  brokers: ["localhost:9092"],
-});
-
-const producer = kafka.producer();
-
+import redis from '../config/redis.js';
+import { publishEvent } from "../kafka/producer.js";
 
 
 export const register = async (req, res) => {
   try {
     console.log("Register function call");
-    const { name, email, password } = req.body;
+    const { name, email, password, phone } = req.body;
+    console.log("email:", email);
+    
+    const userExists = await User.findOne({
+      where: {
+        email: email.toLowerCase().trim(),
+      },
+    });
 
-    const userExists = await User.findOne({ email });
+    console.log("User exists:", userExists);
 
     if (userExists) {
       return res.status(400).json({
@@ -29,10 +29,17 @@ export const register = async (req, res) => {
       await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
       email,
-      password: hashedPassword
+      password: hashedPassword,
+      phone: phone || null
     });
+    await publishEvent("user-events", {
+        event: "USER_REGISTERED",
+        userId: user.id,
+        name: name
+    });
+    delete user.dataValues.password;
+    delete user.dataValues.id;
 
     res.status(201).json(user);
 
@@ -84,9 +91,13 @@ export const login = async (req, res) => {
         { expiresIn: "7d" }
       );
 
+    await redis.set("user:10", JSON.stringify(user));
+    let redisUser = await redis.get("user:10");
+    redisUser = JSON.parse(redisUser);
     res.json({
       accessToken,
-      refreshToken
+      refreshToken,
+      redisUser
     });
 
   } catch (error) {

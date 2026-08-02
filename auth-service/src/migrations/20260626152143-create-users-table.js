@@ -5,12 +5,6 @@ export async function up(queryInterface, Sequelize) {
       autoIncrement: true,
       primaryKey: true,
     },
-
-    name: {
-      type: Sequelize.STRING(100),
-      allowNull: false,
-    },
-
     email: {
       type: Sequelize.STRING(255),
       allowNull: false,
@@ -27,12 +21,17 @@ export async function up(queryInterface, Sequelize) {
       unique: true,
     },
 
-    role: {
-      type: Sequelize.ENUM("USER", "ADMIN"),
-      defaultValue: "USER",
+    role_id: {
+      type: Sequelize.TINYINT.UNSIGNED,
+      allowNull: false,
+      references: {
+        model: 'roles',
+        key: 'id',
+      },
+      onDelete: 'CASCADE',
     },
 
-    is_verified: {
+    email_is_verified: {
       type: Sequelize.BOOLEAN,
       defaultValue: false,
     },
