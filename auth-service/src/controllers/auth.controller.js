@@ -56,9 +56,12 @@ export const login = async (req, res) => {
 
     const { email, password } = req.body;
 
-    const user =
-      await User.findOne({ email });
-
+    const user = await User.findOne({
+      where: {
+        email: email.toLowerCase().trim(),
+      },
+    });
+    console.log("User found:", user);
     if (!user) {
       return res.status(401).json({
         message: "Invalid Credentials"
@@ -76,28 +79,33 @@ export const login = async (req, res) => {
         message: "Invalid Credentials"
       });
     }
+    let payload = {
+      email: user.email,
+      phone: user.phone,  
+      role_id: user.role_id,
+      email_is_verified: user.email_is_verified,
+      status: user.status
+    };
 
     const accessToken =
       jwt.sign(
-        { id: user._id },
+        payload,
         process.env.JWT_SECRET,
-        { expiresIn: "15m" }
+        { expiresIn: "5h" }
       );
 
     const refreshToken =
       jwt.sign(
-        { id: user._id },
+        payload,
         process.env.JWT_REFRESH_SECRET,
         { expiresIn: "7d" }
       );
 
-    await redis.set("user:10", JSON.stringify(user));
-    let redisUser = await redis.get("user:10");
-    redisUser = JSON.parse(redisUser);
+    await redis.set(`user:login:${user.email}`, JSON.stringify(payload));
+   
     res.json({
       accessToken,
-      refreshToken,
-      redisUser
+      refreshToken
     });
 
   } catch (error) {

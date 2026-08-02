@@ -1,39 +1,24 @@
 import axios from "axios";
-
+import redis from '../config/redis.js';
 export const getProfile = async (
   req,
   res
 ) => {
-
+console.log(req.user);
   try {
-
-    const token =
-      req.headers.authorization;
-
-    const response =
-      await axios.post(
-        `${process.env.AUTH_SERVICE_URL}/api/auth/verify`,
-        {},
-        {
-          headers: {
-            Authorization: token
-          }
-        }
-      );
-
-    const user =
-      response.data.user;
+    let redisUser = await redis.get(`user:login:${req.user.email}`);
+    redisUser = JSON.parse(redisUser);
 
     res.json({
       success: true,
-      user
+      user:redisUser
     });
 
   } catch (err) {
 
-    res.status(401).json({
+    res.status(500).json({
       success: false,
-      message: "Unauthorized"
+      message: "Something went wrong",
     });
   }
 };

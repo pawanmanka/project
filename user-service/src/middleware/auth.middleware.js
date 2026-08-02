@@ -1,11 +1,11 @@
 import jwt from "jsonwebtoken";
 
-export const authenticate =
+const authenticate =
   (req, res, next) => {
 
     const authHeader =
       req.headers.authorization;
-
+    console.log("authHeader", authHeader);
     if (!authHeader) {
       return res.status(401).json({
         message: "Unauthorized"
@@ -14,6 +14,7 @@ export const authenticate =
 
     const token =
       authHeader.split(" ")[1];
+      console.log("token", token);
 
     try {
 
@@ -22,16 +23,31 @@ export const authenticate =
           token,
           process.env.JWT_SECRET
         );
-
+        console.log("decoded", decoded);
       req.user = decoded;
 
       next();
 
-    } catch {
+    } catch(error) {
+        if (error.name === "TokenExpiredError") {
+          return res.status(401).json({
+            success: false,
+            message: "Token has expired",
+          });
+        }
 
-      return res.status(401).json({
-        message: "Invalid token"
-      });
+        if (error.name === "JsonWebTokenError") {
+          return res.status(401).json({
+            success: false,
+            message: "Invalid token",
+          });
+        }
+
+        return res.status(500).json({
+          success: false,
+          message: "Internal Server Error",
+        });
     }
   };
+  export default authenticate;
   
