@@ -3,24 +3,20 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import redis from '../config/redis.js';
 import { publishEvent } from "../kafka/producer.js";
+import { successResponse, errorResponse } from "../utils/response.js";
 
 
 export const register = async (req, res) => {
   try {
-    console.log("Register function call");
     const { name, email, password, phone } = req.body;
-    console.log("email:", email);
-    
     const userExists = await User.findOne({
       where: {
         email: email.toLowerCase().trim(),
       },
     });
-
-    console.log("User exists:", userExists);
-
     if (userExists) {
-      return res.status(400).json({
+      return errorResponse(res, {
+        statusCode: 400,
         message: "User already exists"
       });
     }
@@ -40,13 +36,16 @@ export const register = async (req, res) => {
     });
     delete user.dataValues.password;
     delete user.dataValues.id;
-
-    res.status(201).json(user);
-
+    successResponse(res, {
+      statusCode: 201,
+      message: "User registered successfully",
+      data: user
+    });
   } catch (error) {
-    console.log(error);
-    res.status(500).json({
-      message: error.message
+    errorResponse(res, {
+      statusCode: 500,
+      message: "Something went wrong",
+      errors: error.message
     });
   }
 };
@@ -61,7 +60,6 @@ export const login = async (req, res) => {
         email: email.toLowerCase().trim(),
       },
     });
-    console.log("User found:", user);
     if (!user) {
       return res.status(401).json({
         message: "Invalid Credentials"
@@ -75,11 +73,13 @@ export const login = async (req, res) => {
       );
 
     if (!isMatch) {
-      return res.status(401).json({
+      return errorResponse(res, {
+        statusCode: 401,
         message: "Invalid Credentials"
       });
     }
     let payload = {
+      id: user.id,
       email: user.email,
       phone: user.phone,  
       role_id: user.role_id,
@@ -103,14 +103,21 @@ export const login = async (req, res) => {
 
     await redis.set(`user:login:${user.email}`, JSON.stringify(payload));
    
-    res.json({
-      accessToken,
-      refreshToken
+   
+    return successResponse(res, {
+      statusCode: 200,
+      message: "Login successful",
+      data: {
+        accessToken,
+        refreshToken
+      }
     });
 
   } catch (error) {
-    res.status(500).json({
-      message: error.message
+    errorResponse(res, {
+      statusCode: 500,
+      message: "Something went wrong",
+      errors: error.message
     });
   }
 };
